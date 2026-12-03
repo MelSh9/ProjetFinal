@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package gg.techinfo.p56.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -27,38 +27,49 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = RoseClair,
+    secondary = RosePoudre,
+    tertiary = Beige,
+    background = BrunFonce,
+    surface = BrunFonce,
+    surfaceVariant = BordeauxFonce,
+    onPrimary = BordeauxFonce,
+    onSecondary = BrunFonce,
+    onTertiary = BrunFonce,
+    onBackground = Creme,
+    onSurface = Creme,
+    onSurfaceVariant = Creme
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = Bordeaux,
+    secondary = RosePoudre,
+    tertiary = Brun,
+    background = Creme,
+    surface = Creme,
+    surfaceVariant = Beige,
+    onPrimary = Blanc,
+    onSecondary = Brun,
+    onTertiary = Blanc,
+    onBackground = Brun,
+    onSurface = Brun,
+    onSurfaceVariant = Brun
 )
 
 @Composable
 fun ProjetVideTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+
+            if (darkTheme)
+                dynamicDarkColorScheme(context)
+            else
+                dynamicLightColorScheme(context)
         }
 
         darkTheme -> DarkColorScheme
