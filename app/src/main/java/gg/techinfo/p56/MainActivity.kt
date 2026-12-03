@@ -12,6 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import gg.techinfo.p56.ui.EcranAccueil
+import gg.techinfo.p56.ui.EcranBiblioUtilisateur
+import gg.techinfo.p56.ui.EcranProfil
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
 
 class MainActivity : ComponentActivity() {
@@ -25,7 +28,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    EcranBienvenue()
+                    EcranProfil()
                 }
             }
         }

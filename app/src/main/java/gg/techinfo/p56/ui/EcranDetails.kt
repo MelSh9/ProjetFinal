@@ -1,0 +1,165 @@
+
+package gg.techinfo.p56.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
+import gg.techinfo.p56.ui.theme.ProjetVideTheme
+
+@Composable
+fun EcranDetails(
+    titre: String,
+    auteur: String,
+    annee: Int,
+    description: String,
+    onRetour: () -> Unit,
+    onAjouter: (String) -> Unit
+) {
+
+    var statut by remember { mutableStateOf("À lire") }
+    var menuOuvert by remember { mutableStateOf(false) }
+
+    val statuts = listOf(
+        "À lire",
+        "En cours de lecture",
+        "Terminé"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+
+        TextButton(onClick = onRetour) {
+            Text("← Retour")
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+
+            Surface(
+                modifier = Modifier.size(
+                    width = 140.dp,
+                    height = 200.dp
+                ),
+                color = MaterialTheme.colorScheme.secondary,
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "📖",
+                        style = MaterialTheme.typography.headlineLarge
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = titre,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Text(
+                text = auteur,
+                style = MaterialTheme.typography.bodyLarge
+            )
+
+            Text(
+                text = "Publié en $annee",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Divider()
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "À propos du livre",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "Statut de lecture",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Box {
+
+            OutlinedButton(
+                onClick = { menuOuvert = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("$statut ▼")
+            }
+
+            DropdownMenu(
+                expanded = menuOuvert,
+                onDismissRequest = { menuOuvert = false }
+            ) {
+                statuts.forEach { choix ->
+                    DropdownMenuItem(
+                        text = { Text(choix) },
+                        onClick = {
+                            statut = choix
+                            menuOuvert = false
+                        }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = { onAjouter(statut) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ajouter à ma bibliothèque")
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun EcranDetailsPreview() {
+    ProjetVideTheme {
+        Surface {
+            EcranDetails(
+                titre = "The Love Hypothesis",
+                auteur = "Ali Hazelwood",
+                annee = 2021,
+                description = "Une étudiante en sciences se retrouve dans une fausse relation.",
+                onRetour = {},
+                onAjouter = {}
+            )
+        }
+    }
+}
