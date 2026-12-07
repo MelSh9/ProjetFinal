@@ -127,20 +127,17 @@ fun Navigation(
 
                     EcranDetails(
                         titre = livre.titre,
-
                         auteur = livre.auteurs?.joinToString(", ")
                             ?: "Auteur inconnu",
-
                         annee = livre.annee ?: 0,
-
-                        description = "Description à venir.",
+                        description = uiState.description,
+                        couverture = livre.couverture,
 
                         onRetour = {
                             navController.popBackStack()
                         },
 
                         onAjouter = {
-                            // À compléter avec Room
                         }
                     )
 

@@ -8,8 +8,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import coil.compose.AsyncImage
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
 
 @Composable
@@ -18,9 +20,10 @@ fun EcranDetails(
     auteur: String,
     annee: Int,
     description: String,
+    couverture: Int? = null,
     onRetour: () -> Unit,
     onAjouter: (String) -> Unit
-) {
+)  {
 
     var statut by remember { mutableStateOf("À lire") }
     var menuOuvert by remember { mutableStateOf(false) }
@@ -48,6 +51,7 @@ fun EcranDetails(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
+
             Surface(
                 modifier = Modifier.size(
                     width = 140.dp,
@@ -56,15 +60,22 @@ fun EcranDetails(
                 color = MaterialTheme.colorScheme.secondary,
                 shape = MaterialTheme.shapes.medium
             ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "PHOTO",
-                        style = MaterialTheme.typography.headlineLarge
+                if (couverture != null) {
+                    AsyncImage(
+                        model = "https://covers.openlibrary.org/b/id/$couverture-L.jpg",
+                        contentDescription = titre,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
                     )
+                } else {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("PHOTO")
+                    }
                 }
             }
+
 
             Spacer(modifier = Modifier.height(16.dp))
 

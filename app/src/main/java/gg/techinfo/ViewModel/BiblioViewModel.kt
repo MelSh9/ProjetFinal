@@ -6,6 +6,7 @@ import gg.techinfo.p56.data.Livre
 import gg.techinfo.p56.network.LivreApiService
 import gg.techinfo.p56.network.RetrofitClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +17,8 @@ data class BiblioUiState(
     val livreSelectionne: Livre? = null,
     val livres: List<Livre> = emptyList(),
     val chargement: Boolean = false,
-    val erreur: String? = null
+    val erreur: String? = null,
+    val description: String = ""
 )
 
 class BiblioViewModel(
@@ -24,17 +26,70 @@ class BiblioViewModel(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BiblioUiState())
+    private var requeteDescription: Job? = null
 
     val uiState: StateFlow<BiblioUiState> =
         _uiState.asStateFlow()
 
+
     fun selectionnerLivre(livre: Livre) {
+
+        requeteDescription?.cancel()
+
         _uiState.update {
             it.copy(
-                livreSelectionne = livre
+                livreSelectionne = livre,
+                description = "Chargement du résumé..."
             )
         }
+
+        requeteDescription = viewModelScope.launch {
+
+            try {
+
+                val id = livre.id.substringAfterLast("/")
+
+                val resultat = api.getDetailsLivre(id)
+
+                val descriptionJson = resultat.get("description")
+
+                val resume = when {
+
+                    descriptionJson?.isJsonPrimitive == true ->
+                        descriptionJson.asString
+
+                    descriptionJson?.isJsonObject == true ->
+                        descriptionJson.asJsonObject
+                            .get("value")
+                            ?.takeIf { it.isJsonPrimitive }
+                            ?.asString
+
+                    else -> null
+                }
+
+                _uiState.update {
+                    it.copy(
+                        description = resume
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "Aucun résumé disponible."
+                    )
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+
+                _uiState.update {
+                    it.copy(
+                        description =
+                            "Impossible de récupérer le résumé."
+                    )
+                }
+            }
+        }
     }
+
 
     fun rechercherLivres(recherche: String) {
 
