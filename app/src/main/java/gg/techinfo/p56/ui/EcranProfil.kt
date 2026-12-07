@@ -1,6 +1,6 @@
-
 package gg.techinfo.p56.ui
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -11,36 +11,31 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import coil.compose.AsyncImage
+import gg.techinfo.p56.data.Profil
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
 
-// Profil temporaire
-private data class ProfilExemple(
-    val nom: String,
-    val photo: String?,
-    val roles: List<String>
-)
-
 @Composable
-fun EcranProfil() {
+fun EcranProfil(
+    profil: Profil?,
+    profilCharge: Boolean,
+    operationProfil: Boolean,
+    erreurProfil: String?,
+    onEnregistrer: (String, String?, List<String>) -> Unit,
+    onSupprimer: () -> Unit
+) {
+
+    val context = LocalContext.current
 
     var nom by remember { mutableStateOf("") }
-
-    var photo by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    var roles by remember {
-        mutableStateOf(listOf<String>())
-    }
-
-    var profil by remember {
-        mutableStateOf<ProfilExemple?>(null)
-    }
+    var photo by remember { mutableStateOf<String?>(null) }
+    var roles by remember { mutableStateOf(listOf<String>()) }
+    var confirmation by remember { mutableStateOf(false) }
+    var erreurPhoto by remember { mutableStateOf<String?>(null) }
 
     val rolesDisponibles = listOf(
         "Lecteur",
@@ -48,12 +43,46 @@ fun EcranProfil() {
         "Critique littéraire"
     )
 
+    // Récupérer les informations du profil enregistré
+    LaunchedEffect(profil) {
+        nom = profil?.nom ?: ""
+        photo = profil?.photo
+
+        roles = profil?.roles
+            ?.split(", ")
+            ?.filter { it.isNotBlank() }
+            ?: emptyList()
+    }
+
+    // Sélectionner une photo
     val selectionPhoto = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
+
         if (uri != null) {
-            photo = uri.toString()
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+
+                photo = uri.toString()
+                erreurPhoto = null
+
+            } catch (e: SecurityException) {
+                erreurPhoto = "Impossible de conserver cette photo."
+            }
         }
+    }
+
+    if (!profilCharge) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+        return
     }
 
     Column(
@@ -92,9 +121,7 @@ fun EcranProfil() {
                     AsyncImage(
                         model = photo,
                         contentDescription = "Photo de profil",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape),
+                        modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
 
@@ -110,10 +137,18 @@ fun EcranProfil() {
 
             TextButton(
                 onClick = {
-                    selectionPhoto.launch("image/*")
-                }
+                    selectionPhoto.launch(arrayOf("image/*"))
+                },
+                enabled = !operationProfil
             ) {
                 Text("Choisir une photo")
+            }
+
+            erreurPhoto?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
 
@@ -124,6 +159,7 @@ fun EcranProfil() {
             onValueChange = { nom = it },
             label = { Text("Nom") },
             modifier = Modifier.fillMaxWidth(),
+            enabled = !operationProfil,
             singleLine = true
         )
 
@@ -143,6 +179,7 @@ fun EcranProfil() {
 
                 Checkbox(
                     checked = roles.contains(role),
+                    enabled = !operationProfil,
                     onCheckedChange = { selectionne ->
 
                         roles = if (selectionne) {
@@ -161,33 +198,45 @@ fun EcranProfil() {
 
         Button(
             onClick = {
-                profil = ProfilExemple(
-                    nom = nom.trim(),
-                    photo = photo,
-                    roles = roles
-                )
+                onEnregistrer(nom, photo, roles)
             },
             enabled = nom.isNotBlank() &&
-                    roles.isNotEmpty(),
+                    roles.isNotEmpty() &&
+                    !operationProfil,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Enregistrer le profil")
+
+            Text(
+                if (profil == null) {
+                    "Créer le profil"
+                } else {
+                    "Modifier le profil"
+                }
+            )
         }
 
         OutlinedButton(
             onClick = {
-                profil = null
-                nom = ""
-                photo = null
-                roles = emptyList()
+                confirmation = true
             },
-            enabled = profil != null,
+            enabled = profil != null && !operationProfil,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Supprimer le profil")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        if (operationProfil) {
+            CircularProgressIndicator()
+        }
+
+        erreurProfil?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
 
         profil?.let { profilEnregistre ->
 
@@ -211,12 +260,48 @@ fun EcranProfil() {
 
                     Text("Nom : ${profilEnregistre.nom}")
 
-                    Text(
-                        "Rôles : ${profilEnregistre.roles.joinToString(", ")}"
-                    )
+                    Text("Rôles : ${profilEnregistre.roles}")
                 }
             }
         }
+    }
+
+    if (confirmation) {
+
+        AlertDialog(
+            onDismissRequest = {
+                confirmation = false
+            },
+
+            title = {
+                Text("Supprimer le profil?")
+            },
+
+            text = {
+                Text("Voulez-vous vraiment supprimer votre profil?")
+            },
+
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmation = false
+                        onSupprimer()
+                    }
+                ) {
+                    Text("Supprimer")
+                }
+            },
+
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        confirmation = false
+                    }
+                ) {
+                    Text("Annuler")
+                }
+            }
+        )
     }
 }
 
@@ -225,7 +310,14 @@ fun EcranProfil() {
 fun EcranProfilPreview() {
     ProjetVideTheme {
         Surface {
-            EcranProfil()
+            EcranProfil(
+                profil = null,
+                profilCharge = true,
+                operationProfil = false,
+                erreurProfil = null,
+                onEnregistrer = { _, _, _ -> },
+                onSupprimer = {}
+            )
         }
     }
 }

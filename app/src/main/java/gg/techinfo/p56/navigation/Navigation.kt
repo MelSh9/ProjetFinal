@@ -29,7 +29,9 @@ enum class EcranApplication(val titre: String) {
 @Composable
 fun Navigation(
     navController: NavHostController = rememberNavController(),
-    biblioViewModel: BiblioViewModel = viewModel()
+    biblioViewModel: BiblioViewModel = viewModel(
+        factory = BiblioViewModel.Factory
+    )
 ) {
     val uiState by biblioViewModel.uiState.collectAsState()
 
@@ -161,7 +163,25 @@ fun Navigation(
             // Écran du profil
             composable(EcranApplication.Profil.name) {
 
-                EcranProfil()
+                EcranProfil(
+                    profil = uiState.profil,
+                    profilCharge = uiState.profilCharge,
+                    operationProfil = uiState.operationProfil,
+                    erreurProfil = uiState.erreurProfil,
+
+                    onEnregistrer = { nom, photo, roles ->
+
+                        biblioViewModel.enregistrerProfil(
+                            nom,
+                            photo,
+                            roles
+                        )
+                    },
+
+                    onSupprimer = {
+                        biblioViewModel.supprimerProfil()
+                    }
+                )
             }
         }
     }

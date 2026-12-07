@@ -12,20 +12,46 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import gg.techinfo.p56.ApplicationBiblio
+import gg.techinfo.p56.data.Profil
+import gg.techinfo.p56.data.DepotProfils
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.flow.first
 
 data class BiblioUiState(
     val livreSelectionne: Livre? = null,
     val livres: List<Livre> = emptyList(),
     val chargement: Boolean = false,
     val erreur: String? = null,
-    val description: String = ""
+    val description: String = "",
+
+    val profil: Profil? = null,
+    val profilCharge: Boolean = false,
+    val operationProfil: Boolean = false,
+    val erreurProfil: String? = null
+
 )
 
 class BiblioViewModel(
+    private val depotProfils: DepotProfils,
     private val api: LivreApiService = RetrofitClient.api
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(BiblioUiState())
+
+    init {
+        viewModelScope.launch {
+            depotProfils.getProfil().collect { profil ->
+                _uiState.update {
+                    it.copy(
+                        profil = profil,
+                        profilCharge = true
+                    )
+                }
+            }
+        }
+    }
     private var requeteDescription: Job? = null
 
     val uiState: StateFlow<BiblioUiState> =
@@ -128,6 +154,98 @@ class BiblioViewModel(
                         erreur = "Impossible de récupérer les livres."
                     )
                 }
+            }
+        }
+    }
+
+    fun enregistrerProfil(
+        nom: String,
+        photo: String?,
+        roles: List<String>
+    ) {
+        if (nom.isBlank() || roles.isEmpty() ||
+            _uiState.value.operationProfil) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(operationProfil = true, erreurProfil = null)
+        }
+
+        viewModelScope.launch {
+            try {
+                val profil = Profil(
+                    id = 1,
+                    nom = nom.trim(),
+                    photo = photo,
+                    roles = roles.joinToString(", ")
+                )
+
+                val profilExistant = depotProfils.getProfil().first()
+
+                if (profilExistant == null) {
+                    depotProfils.insert(profil)
+                } else {
+                    depotProfils.update(profil)
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        erreurProfil = "Impossible d'enregistrer le profil."
+                    )
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(operationProfil = false)
+                }
+            }
+        }
+    }
+
+    fun supprimerProfil() {
+
+        if (_uiState.value.operationProfil) return
+
+        val profil = _uiState.value.profil ?: return
+
+        _uiState.update {
+            it.copy(operationProfil = true, erreurProfil = null)
+        }
+
+        viewModelScope.launch {
+            try {
+                depotProfils.delete(profil)
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        erreurProfil = "Impossible de supprimer le profil."
+                    )
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(operationProfil = false)
+                }
+            }
+        }
+    }
+
+    companion object {
+
+        val Factory = viewModelFactory {
+            initializer {
+
+                val application =
+                    this[APPLICATION_KEY] as ApplicationBiblio
+
+                BiblioViewModel(
+                    depotProfils = application.container.depotProfils
+                )
             }
         }
     }
