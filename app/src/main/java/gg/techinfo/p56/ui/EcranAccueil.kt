@@ -1,42 +1,33 @@
+
 package gg.techinfo.p56.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import coil.compose.AsyncImage
+import gg.techinfo.p56.data.Livre
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
 
-// Données temporaires
-private data class LivreExemple(
-    val titre: String,
-    val auteur: String,
-    val annee: Int
-)
-
-private val livresExemples = listOf(
-    LivreExemple("The Love Hypothesis", "Ali Hazelwood", 2021),
-    LivreExemple("The Hunger Games", "Suzanne Collins", 2008),
-    LivreExemple(
-        "The Seven Husbands of Evelyn Hugo",
-        "Taylor Jenkins Reid",
-        2017
-    ),
-    LivreExemple("The Cruel Prince", "Holly Black", 2018)
-)
-
 @Composable
-fun EcranAccueil() {
+fun EcranAccueil(
+    livres: List<Livre>,
+    chargement: Boolean,
+    erreur: String?,
+    onRecherche: (String) -> Unit,
+    onLivreChoisi: (Livre) -> Unit
+) {
 
-    var recherche by remember { mutableStateOf("") }
-
-    val livresFiltres = livresExemples.filter {
-        it.titre.contains(recherche, ignoreCase = true) ||
-                it.auteur.contains(recherche, ignoreCase = true)
+    var recherche by rememberSaveable {
+        mutableStateOf("")
     }
 
     Column(
@@ -47,17 +38,14 @@ fun EcranAccueil() {
     ) {
 
         Text(
-            text = "Salon littéraire",
+            text = "Mon salon de livres",
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = "Découvrez votre prochaine lecture.",
-            style = MaterialTheme.typography.bodyMedium
-        )
+        Text("Découvrez votre prochaine lecture.")
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -69,6 +57,16 @@ fun EcranAccueil() {
             singleLine = true
         )
 
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = { onRecherche(recherche) },
+            enabled = recherche.isNotBlank() && !chargement,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Rechercher")
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
@@ -79,53 +77,101 @@ fun EcranAccueil() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (livresFiltres.isEmpty()) {
-            Text("Aucun livre trouvé.")
-        }
+        if (chargement) {
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(livresFiltres) { livre ->
-                CarteLivre(livre)
+            CircularProgressIndicator(
+                modifier = Modifier.align(
+                    Alignment.CenterHorizontally
+                )
+            )
+
+        } else if (erreur != null) {
+
+            Text(
+                text = erreur,
+                color = MaterialTheme.colorScheme.error
+            )
+
+        } else if (livres.isEmpty()) {
+
+            Text("Aucun livre à afficher. Lancez une recherche.")
+
+        } else {
+
+            LazyColumn(
+                verticalArrangement =
+                    Arrangement.spacedBy(12.dp)
+            ) {
+
+                items(livres) { livre ->
+
+                    CarteLivre(
+                        livre = livre,
+                        onClick = {
+                            onLivreChoisi(livre)
+                        }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun CarteLivre(livre: LivreExemple) {
+private fun CarteLivre(
+    livre: Livre,
+    onClick: () -> Unit
+) {
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor =
                 MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
+
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            Surface(
-                modifier = Modifier.size(
-                    width = 55.dp,
-                    height = 80.dp
-                ),
-                color = MaterialTheme.colorScheme.secondary,
-                shape = MaterialTheme.shapes.small
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center
+            if (livre.couverture != null) {
+
+                AsyncImage(
+                    model = "https://covers.openlibrary.org/b/id/${livre.couverture}-M.jpg",
+                    contentDescription = livre.titre,
+                    modifier = Modifier.size(
+                        width = 65.dp,
+                        height = 95.dp
+                    ),
+                    contentScale = ContentScale.Fit
+                )
+
+            } else {
+
+                Surface(
+                    modifier = Modifier.size(
+                        width = 65.dp,
+                        height = 95.dp
+                    ),
+                    color = MaterialTheme.colorScheme.secondary
                 ) {
-                    Text("📖")
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("PHOTO")
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Column {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
 
                 Text(
                     text = livre.titre,
@@ -134,12 +180,13 @@ private fun CarteLivre(livre: LivreExemple) {
                 )
 
                 Text(
-                    text = livre.auteur,
-                    style = MaterialTheme.typography.bodyMedium
+                    text = livre.auteurs?.joinToString(", ")
+                        ?: "Auteur inconnu"
                 )
 
                 Text(
-                    text = livre.annee.toString(),
+                    text = livre.annee?.toString()
+                        ?: "Année inconnue",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -152,7 +199,13 @@ private fun CarteLivre(livre: LivreExemple) {
 fun EcranAccueilPreview() {
     ProjetVideTheme {
         Surface {
-            EcranAccueil()
+            EcranAccueil(
+                livres = emptyList(),
+                chargement = false,
+                erreur = null,
+                onRecherche = {},
+                onLivreChoisi = {}
+            )
         }
     }
 }

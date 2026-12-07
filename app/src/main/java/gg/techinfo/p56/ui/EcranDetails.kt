@@ -27,7 +27,7 @@ fun EcranDetails(
 
     val statuts = listOf(
         "À lire",
-        "En cours de lecture",
+        "En cours",
         "Terminé"
     )
 
@@ -60,7 +60,7 @@ fun EcranDetails(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "📖",
+                        text = "PHOTO",
                         style = MaterialTheme.typography.headlineLarge
                     )
                 }

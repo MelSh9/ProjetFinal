@@ -16,6 +16,7 @@ import gg.techinfo.p56.ui.EcranAccueil
 import gg.techinfo.p56.ui.EcranBiblioUtilisateur
 import gg.techinfo.p56.ui.EcranProfil
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
+import gg.techinfo.p56.navigation.Navigation
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,59 +29,21 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    EcranProfil()
+                    Navigation()
                 }
             }
         }
     }
 }
 
-@Composable
-fun EcranBienvenue() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "Mon salon de livres",
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = { }
-        ) {
-            Text("Découvrir les livres")
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Button(
-            onClick = { },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary
-            )
-        ) {
-            Text("Ma bibliothèque")
-        }
-    }
-}
-
-@Preview(showBackground = true)
+ @Preview(showBackground = true)
 @Composable
 fun EcranBienvenuePreview() {
     ProjetVideTheme {
         Surface(
             color = MaterialTheme.colorScheme.background
         ) {
-            EcranBienvenue()
+            Navigation()
         }
     }
 }
