@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 
 data class BiblioUiState(
     val livreSelectionne: Livre? = null,
@@ -27,11 +28,11 @@ data class BiblioUiState(
     val erreur: String? = null,
     val description: String = "",
 
+    val profils: List<Profil> = emptyList(),
     val profil: Profil? = null,
     val profilCharge: Boolean = false,
     val operationProfil: Boolean = false,
     val erreurProfil: String? = null
-
 )
 
 class BiblioViewModel(
@@ -40,11 +41,26 @@ class BiblioViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BiblioUiState())
 
+    private val profilActifId = MutableStateFlow<Int?>(null)
+
     init {
         viewModelScope.launch {
-            depotProfils.getProfil().collect { profil ->
+
+            combine(
+                depotProfils.getProfils(),
+                profilActifId
+            ) { profils, id ->
+
+                Pair(
+                    profils,
+                    profils.find { it.id == id }
+                )
+
+            }.collect { (profils, profil) ->
+
                 _uiState.update {
                     it.copy(
+                        profils = profils,
                         profil = profil,
                         profilCharge = true
                     )
@@ -158,52 +174,94 @@ class BiblioViewModel(
         }
     }
 
+
+    fun creerProfil(
+        nom: String,
+        photo: String?,
+        roles: List<String>
+    ) {
+        sauvegarderProfil(nom, photo, roles, null)
+    }
+
     fun enregistrerProfil(
         nom: String,
         photo: String?,
         roles: List<String>
     ) {
+
+        val id = profilActifId.value ?: return
+
+        sauvegarderProfil(
+            nom,
+            photo,
+            roles,
+            id
+        )
+    }
+
+    private fun sauvegarderProfil(
+        nom: String,
+        photo: String?,
+        roles: List<String>,
+        id: Int?
+    ) {
+
         if (nom.isBlank() || roles.isEmpty() ||
             _uiState.value.operationProfil) {
             return
         }
 
         _uiState.update {
-            it.copy(operationProfil = true, erreurProfil = null)
+            it.copy(
+                operationProfil = true,
+                erreurProfil = null
+            )
         }
 
         viewModelScope.launch {
+
             try {
+
                 val profil = Profil(
-                    id = 1,
+                    id = id ?: 0,
                     nom = nom.trim(),
                     photo = photo,
                     roles = roles.joinToString(", ")
                 )
 
-                val profilExistant = depotProfils.getProfil().first()
+                if (id == null) {
 
-                if (profilExistant == null) {
-                    depotProfils.insert(profil)
+                    val nouvelId =
+                        depotProfils.insert(profil)
+
+                    profilActifId.value = nouvelId.toInt()
+
                 } else {
+
                     depotProfils.update(profil)
                 }
 
             } catch (e: CancellationException) {
                 throw e
+
             } catch (e: Exception) {
+
                 _uiState.update {
                     it.copy(
-                        erreurProfil = "Impossible d'enregistrer le profil."
+                        erreurProfil =
+                            "Impossible d'enregistrer le profil."
                     )
                 }
+
             } finally {
+
                 _uiState.update {
                     it.copy(operationProfil = false)
                 }
             }
         }
     }
+
 
     fun supprimerProfil() {
 
@@ -212,26 +270,63 @@ class BiblioViewModel(
         val profil = _uiState.value.profil ?: return
 
         _uiState.update {
-            it.copy(operationProfil = true, erreurProfil = null)
+            it.copy(
+                operationProfil = true,
+                erreurProfil = null
+            )
         }
 
         viewModelScope.launch {
+
             try {
+
                 depotProfils.delete(profil)
+
+                profilActifId.value = null
 
             } catch (e: CancellationException) {
                 throw e
+
             } catch (e: Exception) {
+
                 _uiState.update {
                     it.copy(
-                        erreurProfil = "Impossible de supprimer le profil."
+                        erreurProfil =
+                            "Impossible de supprimer le profil."
                     )
                 }
+
             } finally {
+
                 _uiState.update {
                     it.copy(operationProfil = false)
                 }
             }
+        }
+    }
+
+    fun selectionnerProfil(id: Int) {
+
+        if (_uiState.value.operationProfil) return
+
+        if (_uiState.value.profils.any { it.id == id }) {
+
+            profilActifId.value = id
+
+            _uiState.update {
+                it.copy(erreurProfil = null)
+            }
+        }
+    }
+
+    fun deconnecterProfil() {
+
+        if (_uiState.value.operationProfil) return
+
+        profilActifId.value = null
+
+        _uiState.update {
+            it.copy(erreurProfil = null)
         }
     }
 

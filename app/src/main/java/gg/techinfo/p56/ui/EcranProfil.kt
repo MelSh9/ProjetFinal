@@ -26,7 +26,9 @@ fun EcranProfil(
     operationProfil: Boolean,
     erreurProfil: String?,
     onEnregistrer: (String, String?, List<String>) -> Unit,
-    onSupprimer: () -> Unit
+    onSupprimer: () -> Unit,
+    onChangerProfil: (() -> Unit)? = null,
+    onDeconnexion: (() -> Unit)? = null
 ) {
 
     val context = LocalContext.current
@@ -215,6 +217,7 @@ fun EcranProfil(
             )
         }
 
+
         OutlinedButton(
             onClick = {
                 confirmation = true
@@ -225,7 +228,31 @@ fun EcranProfil(
             Text("Supprimer le profil")
         }
 
+        if (profil != null) {
+
+            if (onChangerProfil != null) {
+                OutlinedButton(
+                    onClick = onChangerProfil,
+                    enabled = !operationProfil,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Changer de profil")
+                }
+            }
+
+            if (onDeconnexion != null) {
+                OutlinedButton(
+                    onClick = onDeconnexion,
+                    enabled = !operationProfil,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Se déconnecter")
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
+
 
         if (operationProfil) {
             CircularProgressIndicator()

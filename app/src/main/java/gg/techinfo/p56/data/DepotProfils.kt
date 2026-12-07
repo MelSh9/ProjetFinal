@@ -4,9 +4,11 @@ import kotlinx.coroutines.flow.Flow
 
 interface DepotProfils {
 
-    fun getProfil(): Flow<Profil?>
+    fun getProfils(): Flow<List<Profil>>
 
-    suspend fun insert(profil: Profil)
+    fun getProfil(id: Int = 1): Flow<Profil?>
+
+    suspend fun insert(profil: Profil): Long
 
     suspend fun update(profil: Profil)
 
@@ -17,10 +19,13 @@ class DepotProfilsLocal(
     private val profilDao: ProfilDao
 ) : DepotProfils {
 
-    override fun getProfil(): Flow<Profil?> =
-        profilDao.getProfil()
+    override fun getProfils(): Flow<List<Profil>> =
+        profilDao.getProfils()
 
-    override suspend fun insert(profil: Profil) =
+    override fun getProfil(id: Int): Flow<Profil?> =
+        profilDao.getProfil(id)
+
+    override suspend fun insert(profil: Profil): Long =
         profilDao.insert(profil)
 
     override suspend fun update(profil: Profil) =

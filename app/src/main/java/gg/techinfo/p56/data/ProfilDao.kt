@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 interface ProfilDao {
 
     @Insert
-    suspend fun insert(profil: Profil)
+    suspend fun insert(profil: Profil): Long
 
     @Update
     suspend fun update(profil: Profil)
@@ -19,6 +19,9 @@ interface ProfilDao {
     @Delete
     suspend fun delete(profil: Profil)
 
-    @Query("SELECT * FROM profils WHERE id = 1")
-    fun getProfil(): Flow<Profil?>
+    @Query("SELECT * FROM profils ORDER BY nom ASC")
+    fun getProfils(): Flow<List<Profil>>
+
+    @Query("SELECT * FROM profils WHERE id = :id")
+    fun getProfil(id: Int = 1): Flow<Profil?>
 }

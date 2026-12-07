@@ -17,9 +17,18 @@ import gg.techinfo.p56.ui.EcranProfil
 import gg.techinfo.p56.ui.EcranAccueil
 import gg.techinfo.p56.ui.EcranDetails
 import gg.techinfo.p56.viewmodel.BiblioViewModel
+import gg.techinfo.p56.ui.EcranSelectionProfil
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 
 // Les écrans de l'application
 enum class EcranApplication(val titre: String) {
+    SelectionProfil("Sélection du profil"),
+    CreationProfil("Créer un profil"),
     Accueil("Accueil"),
     Details("Détails"),
     BiblioUtilisateur("Bibliothèque"),
@@ -51,7 +60,11 @@ fun Navigation(
 
         bottomBar = {
 
-            if (ecranActuel != EcranApplication.Details.name) {
+            if (
+                ecranActuel != EcranApplication.Details.name &&
+                        ecranActuel != EcranApplication.SelectionProfil.name &&
+                        ecranActuel != EcranApplication.CreationProfil.name
+            ) {
 
                 NavigationBar {
 
@@ -92,11 +105,101 @@ fun Navigation(
 
         NavHost(
             navController = navController,
-            startDestination = EcranApplication.Accueil.name,
+            startDestination = EcranApplication.SelectionProfil.name,
             modifier = Modifier
                 .padding(paddingInterieur)
         ) {
 
+            composable(EcranApplication.SelectionProfil.name) {
+
+                EcranSelectionProfil(
+                    profils = uiState.profils,
+                    profilCharge = uiState.profilCharge,
+
+                    onProfilChoisi = { id ->
+
+                        biblioViewModel.selectionnerProfil(id)
+
+                        navController.navigate(
+                            EcranApplication.Accueil.name
+                        ) {
+                            popUpTo(
+                                EcranApplication.SelectionProfil.name
+                            ) {
+                                inclusive = true
+                            }
+                        }
+                    },
+
+                    onCreerProfil = {
+
+                        navController.navigate(
+                            EcranApplication.CreationProfil.name
+                        )
+                    },
+
+                    onInvite = {
+
+                        biblioViewModel.deconnecterProfil()
+
+                        navController.navigate(
+                            EcranApplication.Accueil.name
+                        ) {
+                            popUpTo(
+                                EcranApplication.SelectionProfil.name
+                            ) {
+                                inclusive = true
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(EcranApplication.CreationProfil.name) {
+
+                var creationDemandee by remember {
+                    mutableStateOf(false)
+                }
+
+                val ancienId = remember {
+                    uiState.profil?.id
+                }
+
+                LaunchedEffect(
+                    uiState.profil,
+                    uiState.operationProfil
+                ) {
+
+                    if (
+                        creationDemandee &&
+                        !uiState.operationProfil &&
+                        uiState.profil != null &&
+                        uiState.profil?.id != ancienId
+                    ) {
+                        navController.popBackStack()
+                    }
+                }
+
+                EcranProfil(
+                    profil = null,
+                    profilCharge = uiState.profilCharge,
+                    operationProfil = uiState.operationProfil,
+                    erreurProfil = uiState.erreurProfil,
+
+                    onEnregistrer = { nom, photo, roles ->
+
+                        creationDemandee = true
+
+                        biblioViewModel.creerProfil(
+                            nom,
+                            photo,
+                            roles
+                        )
+                    },
+
+                    onSupprimer = {}
+                )
+            }
             // Écran d'accueil
             composable(EcranApplication.Accueil.name) {
 
@@ -161,28 +264,99 @@ fun Navigation(
             }
 
             // Écran du profil
+
             composable(EcranApplication.Profil.name) {
 
-                EcranProfil(
-                    profil = uiState.profil,
-                    profilCharge = uiState.profilCharge,
-                    operationProfil = uiState.operationProfil,
-                    erreurProfil = uiState.erreurProfil,
+                if (!uiState.profilCharge) {
 
-                    onEnregistrer = { nom, photo, roles ->
+                    CircularProgressIndicator()
 
-                        biblioViewModel.enregistrerProfil(
-                            nom,
-                            photo,
-                            roles
+                } else if (uiState.profil == null) {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+
+                        Text(
+                            text = "Mode invité",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                    },
 
-                    onSupprimer = {
-                        biblioViewModel.supprimerProfil()
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                            "Vous devez créer ou sélectionner un profil."
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Button(
+                            onClick = {
+                                navController.navigate(
+                                    EcranApplication.SelectionProfil.name
+                                ) {
+                                    popUpTo(navController.graph.id) {
+                                        inclusive = false
+                                    }
+                                }
+                            }
+                        ) {
+                            Text("Sélectionner un profil")
+                        }
                     }
-                )
+
+                } else {
+
+                    EcranProfil(
+                        profil = uiState.profil,
+                        profilCharge = uiState.profilCharge,
+                        operationProfil = uiState.operationProfil,
+                        erreurProfil = uiState.erreurProfil,
+
+                        onEnregistrer = { nom, photo, roles ->
+                            biblioViewModel.enregistrerProfil(
+                                nom, photo, roles
+                            )
+                        },
+
+                        onSupprimer = {
+                            biblioViewModel.supprimerProfil()
+                        },
+
+                        onChangerProfil = {
+
+                            biblioViewModel.deconnecterProfil()
+
+                            navController.navigate(
+                                EcranApplication.SelectionProfil.name
+                            ) {
+                                popUpTo(navController.graph.id) {
+                                    inclusive = false
+                                }
+                            }
+                        },
+
+                        onDeconnexion = {
+
+                            biblioViewModel.deconnecterProfil()
+
+                            navController.navigate(
+                                EcranApplication.Accueil.name
+                            ) {
+                                popUpTo(navController.graph.id) {
+                                    inclusive = false
+                                }
+                            }
+                        }
+                    )
+                }
             }
+
         }
     }
 }
