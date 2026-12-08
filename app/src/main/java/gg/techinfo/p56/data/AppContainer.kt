@@ -5,6 +5,8 @@ import android.content.Context
 interface AppContainer {
 
     val depotProfils: DepotProfils
+
+    val depotLivresSauvegardes: DepotLivresSauvegardes
 }
 
 class AppContainerLocal(
@@ -17,6 +19,14 @@ class AppContainerLocal(
     override val depotProfils: DepotProfils by lazy {
         DepotProfilsLocal(
             baseDeDonnees.profilDao()
+        )
+    }
+
+    override val depotLivresSauvegardes:
+            DepotLivresSauvegardes by lazy {
+
+        DepotLivresSauvegardesLocal(
+            baseDeDonnees.livreSauvegardeDao()
         )
     }
 }

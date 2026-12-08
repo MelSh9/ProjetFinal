@@ -24,6 +24,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+
 
 // Les écrans de l'application
 enum class EcranApplication(val titre: String) {
@@ -44,6 +49,20 @@ fun Navigation(
 ) {
     val uiState by biblioViewModel.uiState.collectAsState()
 
+    val snackbarHostState = remember {
+        SnackbarHostState()
+    }
+
+    LaunchedEffect(uiState.messageBibliotheque) {
+
+        uiState.messageBibliotheque?.let { message ->
+
+            snackbarHostState.showSnackbar(message)
+
+            biblioViewModel.effacerMessageBibliotheque()
+        }
+    }
+
     // Écran actuellement affiché
     val entreeActuelle by
     navController.currentBackStackEntryAsState()
@@ -57,6 +76,9 @@ fun Navigation(
     )
 
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
 
         bottomBar = {
 
@@ -237,13 +259,27 @@ fun Navigation(
                         annee = livre.annee ?: 0,
                         description = uiState.description,
                         couverture = livre.couverture,
+                        profilActif = uiState.profilCharge &&
+                                uiState.profil != null,
 
                         onRetour = {
                             navController.popBackStack()
                         },
 
-                        onAjouter = {
+                        onAjouter = { statut ->
+                            biblioViewModel.ajouterLivre(statut)
+                        },
+
+                        onSelectionProfil = {
+                            navController.navigate(
+                                EcranApplication.SelectionProfil.name
+                            ) {
+                                popUpTo(navController.graph.id) {
+                                    inclusive = false
+                                }
+                            }
                         }
+
                     )
 
                 } else {
@@ -258,10 +294,71 @@ fun Navigation(
             }
 
             // Écran de la bibliothèque
+
             composable(EcranApplication.BiblioUtilisateur.name) {
 
-                EcranBiblioUtilisateur()
+                if (!uiState.profilCharge) {
+
+                    CircularProgressIndicator()
+
+                } else if (uiState.profil == null) {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+
+                        Text(
+                            text = "Profil requis",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                            "Vous devez créer ou sélectionner un profil pour accéder à votre bibliothèque personnelle."
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Button(
+                            onClick = {
+                                navController.navigate(
+                                    EcranApplication.SelectionProfil.name
+                                ) {
+                                    popUpTo(navController.graph.id) {
+                                        inclusive = false
+                                    }
+                                }
+                            }
+                        ) {
+                            Text("Sélectionner un profil")
+                        }
+                    }
+
+                } else {
+
+                    EcranBiblioUtilisateur(
+                        livres = uiState.livresSauvegardes,
+
+                        onRetirer = { idLivre ->
+                            biblioViewModel.retirerLivre(idLivre)
+                        },
+
+                        onModifierStatut = { idLivre, statut ->
+                            biblioViewModel.modifierStatut(
+                                idLivre,
+                                statut
+                            )
+                        }
+                    )
+                }
             }
+
 
             // Écran du profil
 

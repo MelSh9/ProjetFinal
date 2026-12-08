@@ -9,13 +9,17 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Profil::class],
-    version = 2,
+    entities = [
+        Profil::class,
+        LivreSauvegarde::class
+    ],
+    version = 3,
     exportSchema = false
 )
 abstract class ProfilBaseDeDonnees : RoomDatabase() {
 
     abstract fun profilDao(): ProfilDao
+    abstract fun livreSauvegardeDao(): LivreSauvegardeDao
 
     companion object {
 
@@ -52,6 +56,31 @@ abstract class ProfilBaseDeDonnees : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+            CREATE TABLE IF NOT EXISTS livres_sauvegardes (
+                profilId INTEGER NOT NULL,
+                idLivre TEXT NOT NULL,
+                titre TEXT NOT NULL,
+                auteur TEXT NOT NULL,
+                annee INTEGER,
+                couverture INTEGER,
+                statut TEXT NOT NULL,
+                PRIMARY KEY (profilId, idLivre),
+                FOREIGN KEY (profilId)
+                    REFERENCES profils(id)
+                    ON DELETE CASCADE
+            )
+            """.trimIndent()
+                )
+            }
+        }
+
+
         fun getBaseDeDonnees(
             context: Context
         ): ProfilBaseDeDonnees {
@@ -63,7 +92,7 @@ abstract class ProfilBaseDeDonnees : RoomDatabase() {
                     ProfilBaseDeDonnees::class.java,
                     "biblio_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { Instance = it }
             }

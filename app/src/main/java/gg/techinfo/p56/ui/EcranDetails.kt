@@ -22,8 +22,10 @@ fun EcranDetails(
     description: String,
     couverture: Int? = null,
     onRetour: () -> Unit,
-    onAjouter: (String) -> Unit
-)  {
+    onAjouter: (String) -> Unit,
+    profilActif: Boolean = false,
+    onSelectionProfil: () -> Unit = {}
+) {
 
     var statut by remember { mutableStateOf("À lire") }
     var menuOuvert by remember { mutableStateOf(false) }
@@ -117,44 +119,73 @@ fun EcranDetails(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(
-            text = "Statut de lecture",
-            style = MaterialTheme.typography.titleMedium
-        )
 
-        Box {
+        if (profilActif) {
 
-            OutlinedButton(
-                onClick = { menuOuvert = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("$statut ▼")
-            }
+            Text(
+                text = "Statut de lecture",
+                style = MaterialTheme.typography.titleMedium
+            )
 
-            DropdownMenu(
-                expanded = menuOuvert,
-                onDismissRequest = { menuOuvert = false }
-            ) {
-                statuts.forEach { choix ->
-                    DropdownMenuItem(
-                        text = { Text(choix) },
-                        onClick = {
-                            statut = choix
-                            menuOuvert = false
-                        }
-                    )
+            Box {
+
+                OutlinedButton(
+                    onClick = { menuOuvert = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("$statut ▼")
+                }
+
+                DropdownMenu(
+                    expanded = menuOuvert,
+                    onDismissRequest = { menuOuvert = false }
+                ) {
+                    statuts.forEach { choix ->
+
+                        DropdownMenuItem(
+                            text = { Text(choix) },
+                            onClick = {
+                                statut = choix
+                                menuOuvert = false
+                            }
+                        )
+                    }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = { onAjouter(statut) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Ajouter à ma bibliothèque")
+            }
+
+        } else {
+
+            Text(
+                text = "Profil requis",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                "Vous devez créer ou sélectionner un profil pour ajouter ce livre à votre bibliothèque."
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = onSelectionProfil,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Sélectionner un profil")
+            }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(
-            onClick = { onAjouter(statut) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Ajouter à ma bibliothèque")
-        }
     }
 }
 

@@ -1,52 +1,29 @@
-
 package gg.techinfo.p56.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
+import coil.compose.AsyncImage
+import gg.techinfo.p56.data.LivreSauvegarde
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
 
-// Données temporaires
-private data class LivreBibliotheque(
-    val titre: String,
-    val auteur: String,
-    val statut: String
-)
-
-private val livresExemples = listOf(
-    LivreBibliotheque(
-        "The Love Hypothesis",
-        "Ali Hazelwood",
-        "En cours"
-    ),
-    LivreBibliotheque(
-        "The Cruel Prince",
-        "Holly Black",
-        "À lire"
-    ),
-    LivreBibliotheque(
-        "The Hunger Games",
-        "Suzanne Collins",
-        "Terminé"
-    )
-)
-
 @Composable
-fun EcranBiblioUtilisateur() {
+fun EcranBiblioUtilisateur(
+    livres: List<LivreSauvegarde>,
+    onRetirer: (String) -> Unit,
+    onModifierStatut: (String, String) -> Unit
+) {
 
-    var livres by remember {
-        mutableStateOf(livresExemples)
-    }
-
-    var filtre by remember {
+    var filtre by rememberSaveable {
         mutableStateOf("Tous")
     }
 
@@ -57,8 +34,10 @@ fun EcranBiblioUtilisateur() {
         "Terminé"
     )
 
-    val livresFiltres = livres.filter {
-        filtre == "Tous" || it.statut == filtre
+    val livresFiltres = if (filtre == "Tous") {
+        livres
+    } else {
+        livres.filter { it.statut == filtre }
     }
 
     Column(
@@ -70,7 +49,7 @@ fun EcranBiblioUtilisateur() {
 
         Text(
             text = "Ma bibliothèque",
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary
         )
 
@@ -78,47 +57,45 @@ fun EcranBiblioUtilisateur() {
 
         Text("Retrouvez toutes vos lectures.")
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
+        // Statistiques de lecture
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
             CarteStatistique(
+                nombre = livres.count { it.statut == "À lire" },
                 titre = "À lire",
-                nombre = livres.count {
-                    it.statut == "À lire"
-                },
                 modifier = Modifier.weight(1f)
             )
 
             CarteStatistique(
+                nombre = livres.count { it.statut == "En cours" },
                 titre = "En cours",
-                nombre = livres.count {
-                    it.statut == "En cours"
-                },
                 modifier = Modifier.weight(1f)
             )
 
             CarteStatistique(
+                nombre = livres.count { it.statut == "Terminé" },
                 titre = "Terminés",
-                nombre = livres.count {
-                    it.statut == "Terminé"
-                },
                 modifier = Modifier.weight(1f)
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
+        // Filtres
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+
             filtres.forEach { choix ->
 
                 if (filtre == choix) {
+
                     Button(
                         onClick = { filtre = choix },
                         modifier = Modifier.weight(1f),
@@ -130,7 +107,9 @@ fun EcranBiblioUtilisateur() {
                             maxLines = 1
                         )
                     }
+
                 } else {
+
                     OutlinedButton(
                         onClick = { filtre = choix },
                         modifier = Modifier.weight(1f),
@@ -148,24 +127,54 @@ fun EcranBiblioUtilisateur() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Bibliothèque vide
         if (livresFiltres.isEmpty()) {
-            Text("Aucun livre dans cette catégorie.")
-        }
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
 
-            items(livresFiltres) { livre ->
-
-                CarteLivreBibliotheque(
-                    livre = livre,
-                    onSupprimer = {
-                        livres = livres.filter {
-                            it != livre
-                        }
-                    }
+                Text(
+                    text = if (livres.isEmpty()) {
+                        "Votre bibliothèque est vide."
+                    } else {
+                        "Aucun livre dans cette catégorie."
+                    },
+                    color = MaterialTheme.colorScheme.primary
                 )
+            }
+
+        } else {
+
+            // Livres sauvegardés
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+                items(
+                    items = livresFiltres,
+                    key = { it.idLivre }
+                ) { livre ->
+
+                    CarteLivreBibliotheque(
+                        livre = livre,
+
+                        onRetirer = {
+                            onRetirer(livre.idLivre)
+                        },
+
+                        onModifierStatut = { statut ->
+                            onModifierStatut(
+                                livre.idLivre,
+                                statut
+                            )
+                        }
+                    )
+                }
             }
         }
     }
@@ -173,8 +182,8 @@ fun EcranBiblioUtilisateur() {
 
 @Composable
 private fun CarteStatistique(
-    titre: String,
     nombre: Int,
+    titre: String,
     modifier: Modifier = Modifier
 ) {
 
@@ -209,9 +218,20 @@ private fun CarteStatistique(
 
 @Composable
 private fun CarteLivreBibliotheque(
-    livre: LivreBibliotheque,
-    onSupprimer: () -> Unit
+    livre: LivreSauvegarde,
+    onRetirer: () -> Unit,
+    onModifierStatut: (String) -> Unit
 ) {
+
+    var menuOuvert by remember {
+        mutableStateOf(false)
+    }
+
+    val statuts = listOf(
+        "À lire",
+        "En cours",
+        "Terminé"
+    )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -221,52 +241,112 @@ private fun CarteLivreBibliotheque(
         )
     ) {
 
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(12.dp)
         ) {
 
-            Surface(
-                modifier = Modifier.size(
-                    width = 55.dp,
-                    height = 80.dp
-                ),
-                color = MaterialTheme.colorScheme.secondary,
-                shape = MaterialTheme.shapes.small
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Box(
-                    contentAlignment = Alignment.Center
+                Surface(
+                    modifier = Modifier.size(
+                        width = 65.dp,
+                        height = 95.dp
+                    ),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondary
                 ) {
-                    Text("PHOTO")
+
+                    if (livre.couverture != null) {
+
+                        AsyncImage(
+                            model = "https://covers.openlibrary.org/b/id/${livre.couverture}-M.jpg",
+                            contentDescription = livre.titre,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+
+                    } else {
+
+                        Box(
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("PHOTO", fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    Text(
+                        text = livre.titre,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Text(
+                        text = livre.auteur,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    livre.annee?.let {
+                        Text(
+                            text = "Publié en $it",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = livre.statut,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
-                    text = livre.titre,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Box {
 
-                Text(livre.auteur)
+                    TextButton(
+                        onClick = { menuOuvert = true }
+                    ) {
+                        Text("${livre.statut} ▼")
+                    }
 
-                Text(
-                    text = livre.statut,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+                    DropdownMenu(
+                        expanded = menuOuvert,
+                        onDismissRequest = {
+                            menuOuvert = false
+                        }
+                    ) {
 
-            TextButton(
-                onClick = onSupprimer
-            ) {
-                Text("Retirer")
+                        statuts.forEach { statut ->
+
+                            DropdownMenuItem(
+                                text = { Text(statut) },
+                                onClick = {
+                                    onModifierStatut(statut)
+                                    menuOuvert = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                TextButton(onClick = onRetirer) {
+                    Text("Retirer")
+                }
             }
         }
     }
@@ -275,9 +355,16 @@ private fun CarteLivreBibliotheque(
 @Preview(showBackground = true)
 @Composable
 fun EcranBiblioUtilisateurPreview() {
+
     ProjetVideTheme {
+
         Surface {
-            EcranBiblioUtilisateur()
+
+            EcranBiblioUtilisateur(
+                livres = emptyList(),
+                onRetirer = {},
+                onModifierStatut = { _, _ -> }
+            )
         }
     }
 }

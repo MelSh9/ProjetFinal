@@ -20,6 +20,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
+import gg.techinfo.p56.data.LivreSauvegarde
+import gg.techinfo.p56.data.DepotLivresSauvegardes
+import kotlinx.coroutines.flow.collectLatest
 
 data class BiblioUiState(
     val livreSelectionne: Livre? = null,
@@ -32,16 +35,22 @@ data class BiblioUiState(
     val profil: Profil? = null,
     val profilCharge: Boolean = false,
     val operationProfil: Boolean = false,
-    val erreurProfil: String? = null
+    val erreurProfil: String? = null,
+
+    val livresSauvegardes: List<LivreSauvegarde> = emptyList(),
+    val messageBibliotheque: String? = null
+
 )
 
 class BiblioViewModel(
     private val depotProfils: DepotProfils,
+    private val depotLivresSauvegardes: DepotLivresSauvegardes,
     private val api: LivreApiService = RetrofitClient.api
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BiblioUiState())
 
     private val profilActifId = MutableStateFlow<Int?>(null)
+
 
     init {
         viewModelScope.launch {
@@ -56,18 +65,39 @@ class BiblioViewModel(
                     profils.find { it.id == id }
                 )
 
-            }.collect { (profils, profil) ->
+            }.collectLatest { (profils, profil) ->
 
                 _uiState.update {
                     it.copy(
                         profils = profils,
                         profil = profil,
-                        profilCharge = true
+                        profilCharge = true,
+                        livresSauvegardes =
+                            if (it.profil?.id == profil?.id) {
+                                it.livresSauvegardes
+                            } else {
+                                emptyList()
+                            }
                     )
+                }
+
+                if (profil != null) {
+
+                    depotLivresSauvegardes
+                        .getLivres(profil.id)
+                        .collect { livres ->
+
+                            if (profilActifId.value == profil.id) {
+                                _uiState.update {
+                                    it.copy(livresSauvegardes = livres)
+                                }
+                            }
+                        }
                 }
             }
         }
     }
+
     private var requeteDescription: Job? = null
 
     val uiState: StateFlow<BiblioUiState> =
@@ -309,13 +339,20 @@ class BiblioViewModel(
 
         if (_uiState.value.operationProfil) return
 
-        if (_uiState.value.profils.any { it.id == id }) {
+        val profil = _uiState.value.profils
+            .find { it.id == id } ?: return
 
-            profilActifId.value = id
+        if (profilActifId.value == id) return
 
-            _uiState.update {
-                it.copy(erreurProfil = null)
-            }
+        profilActifId.value = id
+
+        _uiState.update {
+            it.copy(
+                profil = profil,
+                livresSauvegardes = emptyList(),
+                erreurProfil = null,
+                messageBibliotheque = null
+            )
         }
     }
 
@@ -326,7 +363,110 @@ class BiblioViewModel(
         profilActifId.value = null
 
         _uiState.update {
-            it.copy(erreurProfil = null)
+            it.copy(
+                profil = null,
+                livresSauvegardes = emptyList(),
+                erreurProfil = null,
+                messageBibliotheque = null
+            )
+        }
+    }
+
+
+    fun ajouterLivre(statut: String) {
+
+        val profilId = profilActifId.value ?: return
+        val livre = _uiState.value.livreSelectionne ?: return
+
+        if (_uiState.value.profil?.id != profilId ||
+            _uiState.value.operationProfil) return
+
+        if (statut !in listOf("À lire", "En cours", "Terminé")) {
+            return
+        }
+
+        viewModelScope.launch {
+
+            try {
+
+                val livreSauvegarde = LivreSauvegarde(
+                    profilId = profilId,
+                    idLivre = livre.id,
+                    titre = livre.titre,
+                    auteur = livre.auteurs?.joinToString(", ")
+                        ?: "Auteur inconnu",
+                    annee = livre.annee,
+                    couverture = livre.couverture,
+                    statut = statut
+                )
+
+                depotLivresSauvegardes.insert(livreSauvegarde)
+
+                if (profilActifId.value == profilId) {
+                    _uiState.update {
+                        it.copy(
+                            messageBibliotheque =
+                                "Livre ajouté à votre bibliothèque."
+                        )
+                    }
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (profilActifId.value == profilId) {
+                    _uiState.update {
+                        it.copy(
+                            messageBibliotheque =
+                                "Impossible d'ajouter le livre."
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun retirerLivre(idLivre: String) {
+
+        val profilId = profilActifId.value ?: return
+
+        if (_uiState.value.profil?.id != profilId ||
+            _uiState.value.operationProfil) return
+
+        viewModelScope.launch {
+            depotLivresSauvegardes.delete(
+                profilId,
+                idLivre
+            )
+        }
+    }
+
+    fun modifierStatut(
+        idLivre: String,
+        statut: String
+    ) {
+
+        val profilId = profilActifId.value ?: return
+
+        if (_uiState.value.profil?.id != profilId ||
+            _uiState.value.operationProfil) return
+
+        if (statut !in listOf("À lire", "En cours", "Terminé")) {
+            return
+        }
+
+        viewModelScope.launch {
+            depotLivresSauvegardes.update(
+                profilId,
+                idLivre,
+                statut
+            )
+        }
+    }
+
+    fun effacerMessageBibliotheque() {
+        _uiState.update {
+            it.copy(messageBibliotheque = null)
         }
     }
 
@@ -339,7 +479,11 @@ class BiblioViewModel(
                     this[APPLICATION_KEY] as ApplicationBiblio
 
                 BiblioViewModel(
-                    depotProfils = application.container.depotProfils
+                    depotProfils =
+                        application.container.depotProfils,
+
+                    depotLivresSauvegardes =
+                        application.container.depotLivresSauvegardes
                 )
             }
         }
