@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 
 
+
 // Les écrans de l'application
 enum class EcranApplication(val titre: String) {
     SelectionProfil("Sélection du profil"),

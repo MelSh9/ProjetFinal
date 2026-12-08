@@ -18,12 +18,3 @@ package gg.techinfo.p56
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.text.NumberFormat
-
-class ProjetVideTests {
-
-    @Test
-    fun addition1Plus1() {
-        val resultatReel = addition(1,1)
-        assertEquals(2, resultatReel)
-    }
-}
