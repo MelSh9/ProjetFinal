@@ -12,10 +12,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import coil.compose.AsyncImage
+import gg.techinfo.p56.R
 import gg.techinfo.p56.data.LivreSauvegarde
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
 
@@ -46,19 +48,18 @@ fun EcranBiblioUtilisateur(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .safeDrawingPadding()
             .padding(16.dp)
     ) {
 
         Text(
-            text = "Ma bibliothèque",
+            text = stringResource(R.string.ma_biblioth_que),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text("Retrouvez toutes vos lectures.")
+        Text(stringResource(R.string.retrouvez_toutes_vos_lectures))
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -70,19 +71,19 @@ fun EcranBiblioUtilisateur(
 
             CarteStatistique(
                 nombre = livres.count { it.statut == "À lire" },
-                titre = "À lire",
+                titre = stringResource(R.string.A_lire),
                 modifier = Modifier.weight(1f)
             )
 
             CarteStatistique(
                 nombre = livres.count { it.statut == "En cours" },
-                titre = "En cours",
+                titre = stringResource(R.string.en_cours),
                 modifier = Modifier.weight(1f)
             )
 
             CarteStatistique(
                 nombre = livres.count { it.statut == "Terminé" },
-                titre = "Terminés",
+                titre = stringResource(R.string.termin_s),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -142,9 +143,9 @@ fun EcranBiblioUtilisateur(
 
                 Text(
                     text = if (livres.isEmpty()) {
-                        "Votre bibliothèque est vide."
+                        stringResource(R.string.votre_biblioth_que_est_vide)
                     } else {
-                        "Aucun livre dans cette catégorie."
+                        stringResource(R.string.aucun_livre_dans_cette_cat_gorie)
                     },
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -277,7 +278,7 @@ private fun CarteLivreBibliotheque(
                         Box(
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("PHOTO", fontSize = 12.sp)
+                            Text(stringResource(R.string.photo), fontSize = 12.sp)
                         }
                     }
                 }

@@ -16,5 +16,21 @@
   -->
 <resources>
     <string name="app_name">Projet vide</string>
+    <string name="mon_salon_de_livres">Mon salon de livres</string>
+    <string name="d_couvrez_votre_prochaine_lecture">Découvrez votre prochaine lecture.</string>
+    <string name="rechercher_un_livre">Rechercher un livre</string>
+    <string name="rechercher">Rechercher</string>
+    <string name="d_couvrir_les_livres">Découvrir les livres</string>
+    <string name="aucun_livre_afficher_lancez_une_recherche">Aucun livre à afficher. Lancez une recherche.</string>
+    <string name="photo">PHOTO</string>
+    <string name="auteur_inconnu">Auteur inconnu</string>
+    <string name="ann_e_inconnue">Année inconnue</string>
+    <string name="ma_biblioth_que">Ma bibliothèque</string>
+    <string name="retrouvez_toutes_vos_lectures">Retrouvez toutes vos lectures.</string>
+    <string name="A_lire">À lire</string>
+    <string name="en_cours">En cours</string>
+    <string name="termin_s">Terminés</string>
+    <string name="votre_biblioth_que_est_vide">Votre bibliothèque est vide.</string>
+    <string name="aucun_livre_dans_cette_cat_gorie">Aucun livre dans cette catégorie.</string>
 
 </resources>

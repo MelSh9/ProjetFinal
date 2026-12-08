@@ -14,9 +14,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import coil.compose.AsyncImage
+import gg.techinfo.p56.R
 import gg.techinfo.p56.data.Livre
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
 
@@ -36,26 +38,25 @@ fun EcranAccueil(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .safeDrawingPadding()
             .padding(16.dp)
     ) {
 
         Text(
-            text = "Mon salon de livres",
+            text = stringResource(R.string.mon_salon_de_livres),
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text("Découvrez votre prochaine lecture.")
+        Text(stringResource(R.string.d_couvrez_votre_prochaine_lecture))
 
         Spacer(modifier = Modifier.height(20.dp))
 
         OutlinedTextField(
             value = recherche,
             onValueChange = { recherche = it },
-            label = { Text("Rechercher un livre") },
+            label = { Text(stringResource(R.string.rechercher_un_livre)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -67,13 +68,13 @@ fun EcranAccueil(
             enabled = recherche.isNotBlank() && !chargement,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Rechercher")
+            Text(stringResource(R.string.rechercher))
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Découvrir les livres",
+            text = stringResource(R.string.d_couvrir_les_livres),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary
         )
@@ -97,7 +98,7 @@ fun EcranAccueil(
 
         } else if (livres.isEmpty()) {
 
-            Text("Aucun livre à afficher. Lancez une recherche.")
+            Text(stringResource(R.string.aucun_livre_afficher_lancez_une_recherche))
 
         } else {
 
@@ -167,7 +168,7 @@ private fun CarteLivre(
                     Box(
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("PHOTO")
+                        Text(stringResource(R.string.photo))
                     }
                 }
             }
@@ -186,12 +187,12 @@ private fun CarteLivre(
 
                 Text(
                     text = livre.auteurs?.joinToString(", ")
-                        ?: "Auteur inconnu"
+                        ?: stringResource(R.string.auteur_inconnu)
                 )
 
                 Text(
                     text = livre.annee?.toString()
-                        ?: "Année inconnue",
+                        ?: stringResource(R.string.ann_e_inconnue),
                     style = MaterialTheme.typography.bodySmall
                 )
             }

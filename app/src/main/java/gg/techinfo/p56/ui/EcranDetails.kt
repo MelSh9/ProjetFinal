@@ -39,7 +39,6 @@ fun EcranDetails(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
