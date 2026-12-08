@@ -26,8 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import gg.techinfo.p56.data.Livre
 
 
 
@@ -263,6 +262,10 @@ fun Navigation(
                         profilActif = uiState.profilCharge &&
                                 uiState.profil != null,
 
+                        statutInitial = uiState.livresSauvegardes
+                            .find { it.idLivre == livre.id }
+                            ?.statut ?: "À lire",
+
                         onRetour = {
                             navController.popBackStack()
                         },
@@ -343,6 +346,7 @@ fun Navigation(
 
                 } else {
 
+
                     EcranBiblioUtilisateur(
                         livres = uiState.livresSauvegardes,
 
@@ -355,8 +359,26 @@ fun Navigation(
                                 idLivre,
                                 statut
                             )
+                        },
+
+                        onLivreChoisi = { livreSauvegarde ->
+
+                            val livre = Livre(
+                                id = livreSauvegarde.idLivre,
+                                titre = livreSauvegarde.titre,
+                                auteurs = listOf(livreSauvegarde.auteur),
+                                annee = livreSauvegarde.annee,
+                                couverture = livreSauvegarde.couverture
+                            )
+
+                            biblioViewModel.selectionnerLivre(livre)
+
+                            navController.navigate(
+                                EcranApplication.Details.name
+                            )
                         }
                     )
+
                 }
             }
 

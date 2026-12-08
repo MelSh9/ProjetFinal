@@ -24,10 +24,15 @@ fun EcranDetails(
     onRetour: () -> Unit,
     onAjouter: (String) -> Unit,
     profilActif: Boolean = false,
-    onSelectionProfil: () -> Unit = {}
+    onSelectionProfil: () -> Unit = {},
+    statutInitial: String = "À lire"
+
 ) {
 
-    var statut by remember { mutableStateOf("À lire") }
+    var statut by remember(titre, statutInitial) {
+        mutableStateOf(statutInitial)
+    }
+
     var menuOuvert by remember { mutableStateOf(false) }
 
     val statuts = listOf(

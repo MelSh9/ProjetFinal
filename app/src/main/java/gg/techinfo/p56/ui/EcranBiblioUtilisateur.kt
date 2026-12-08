@@ -20,12 +20,14 @@ import coil.compose.AsyncImage
 import gg.techinfo.p56.R
 import gg.techinfo.p56.data.LivreSauvegarde
 import gg.techinfo.p56.ui.theme.ProjetVideTheme
+import androidx.compose.foundation.clickable
 
 @Composable
 fun EcranBiblioUtilisateur(
     livres: List<LivreSauvegarde>,
     onRetirer: (String) -> Unit,
-    onModifierStatut: (String, String) -> Unit
+    onModifierStatut: (String, String) -> Unit,
+    onLivreChoisi: (LivreSauvegarde) -> Unit = {}
 ) {
 
     var filtre by rememberSaveable {
@@ -174,10 +176,11 @@ fun EcranBiblioUtilisateur(
                         },
 
                         onModifierStatut = { statut ->
-                            onModifierStatut(
-                                livre.idLivre,
-                                statut
-                            )
+                            onModifierStatut(livre.idLivre, statut)
+                        },
+
+                        onLivreChoisi = {
+                            onLivreChoisi(livre)
                         }
                     )
                 }
@@ -226,7 +229,8 @@ private fun CarteStatistique(
 private fun CarteLivreBibliotheque(
     livre: LivreSauvegarde,
     onRetirer: () -> Unit,
-    onModifierStatut: (String) -> Unit
+    onModifierStatut: (String) -> Unit,
+    onLivreChoisi: () -> Unit
 ) {
 
     var menuOuvert by remember {
@@ -252,6 +256,9 @@ private fun CarteLivreBibliotheque(
         ) {
 
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onLivreChoisi() },
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
