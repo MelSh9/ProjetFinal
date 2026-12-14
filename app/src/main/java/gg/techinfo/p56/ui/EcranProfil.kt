@@ -28,7 +28,9 @@ fun EcranProfil(
     onEnregistrer: (String, String?, List<String>) -> Unit,
     onSupprimer: () -> Unit,
     onChangerProfil: (() -> Unit)? = null,
-    onDeconnexion: (() -> Unit)? = null
+    onDeconnexion: (() -> Unit)? = null,
+    onRetour: (() -> Unit)? = null
+
 ) {
 
     val context = LocalContext.current
@@ -41,7 +43,6 @@ fun EcranProfil(
 
     val rolesDisponibles = listOf(
         "Lecteur",
-        "Auteur",
         "Critique littéraire"
     )
 
@@ -52,7 +53,8 @@ fun EcranProfil(
 
         roles = profil?.roles
             ?.split(", ")
-            ?.filter { it.isNotBlank() }
+            ?.filter { it in rolesDisponibles }
+            ?.take(1)
             ?: emptyList()
     }
 
@@ -94,8 +96,21 @@ fun EcranProfil(
             .padding(16.dp)
     ) {
 
+        if (onRetour != null) {
+            TextButton(
+                onClick = onRetour,
+                enabled = !operationProfil
+            ) {
+                Text("← Retour")
+            }
+        }
+
         Text(
-            text = "Mon profil",
+            text = if (profil == null) {
+                "Créer un profil"
+            } else {
+                "Mon profil"
+            },
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary
         )
@@ -166,8 +181,9 @@ fun EcranProfil(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+
         Text(
-            text = "Rôles",
+            text = "Rôle",
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary
         )
@@ -178,22 +194,18 @@ fun EcranProfil(
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Checkbox(
-                    checked = roles.contains(role),
+                RadioButton(
+                    selected = roles.contains(role),
                     enabled = !operationProfil,
-                    onCheckedChange = { selectionne ->
-
-                        roles = if (selectionne) {
-                            roles + role
-                        } else {
-                            roles - role
-                        }
+                    onClick = {
+                        roles = listOf(role)
                     }
                 )
 
                 Text(role)
             }
         }
+
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -202,7 +214,7 @@ fun EcranProfil(
                 onEnregistrer(nom, photo, roles)
             },
             enabled = nom.isNotBlank() &&
-                    roles.isNotEmpty() &&
+                    roles.size == 1 &&
                     !operationProfil,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -217,14 +229,16 @@ fun EcranProfil(
         }
 
 
-        OutlinedButton(
-            onClick = {
-                confirmation = true
-            },
-            enabled = profil != null && !operationProfil,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Supprimer le profil")
+        if (profil != null) {
+            OutlinedButton(
+                onClick = {
+                    confirmation = true
+                },
+                enabled = !operationProfil,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Supprimer le profil")
+            }
         }
 
         if (profil != null) {

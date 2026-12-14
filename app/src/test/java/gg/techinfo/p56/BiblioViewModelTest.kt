@@ -16,6 +16,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.*
 import gg.techinfo.p56.viewmodel.BiblioViewModel
+import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BiblioViewModelTest {
@@ -238,6 +239,24 @@ private class FauxDepotLivres : DepotLivresSauvegardes {
         livres.value = livres.value.filterNot {
             it.profilId == profilId &&
                     it.idLivre == idLivre
+        }
+    }
+
+    override suspend fun updateCritique(
+        profilId: Int,
+        idLivre: String,
+        critique: String?
+    ) {
+        livres.update { liste ->
+            liste.map { livre ->
+                if (livre.profilId == profilId &&
+                    livre.idLivre == idLivre
+                ) {
+                    livre.copy(critique = critique)
+                } else {
+                    livre
+                }
+            }
         }
     }
 }

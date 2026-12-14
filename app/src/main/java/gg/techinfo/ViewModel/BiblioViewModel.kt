@@ -51,7 +51,8 @@ class BiblioViewModel(
 
     private val profilActifId = MutableStateFlow<Int?>(null)
 
-
+    // Observe les profils et charge la bibliothèque du profil actif. Les données se mettent à
+    // jour lorsque Room ou le profil actif change.
     init {
         viewModelScope.launch {
 
@@ -104,6 +105,8 @@ class BiblioViewModel(
         _uiState.asStateFlow()
 
 
+    // Sélectionne un livre, annule la demande de résumé précédente et récupère sa description
+    // avec l’API.
     fun selectionnerLivre(livre: Livre) {
 
         requeteDescription?.cancel()
@@ -162,7 +165,8 @@ class BiblioViewModel(
         }
     }
 
-
+    // Recherche des livres avec l’API Open Library et met à jour les résultats, le chargement ou
+    // le message d’erreur.
     fun rechercherLivres(recherche: String) {
 
         if (recherche.isBlank() || _uiState.value.chargement) {
@@ -204,7 +208,7 @@ class BiblioViewModel(
         }
     }
 
-
+    // Crée un nouveau profil en appelant sauvegarderProfil avec un identifiant null.
     fun creerProfil(
         nom: String,
         photo: String?,
@@ -213,6 +217,7 @@ class BiblioViewModel(
         sauvegarderProfil(nom, photo, roles, null)
     }
 
+    // Modifie le profil actif en envoyant son identifiant à sauvegarderProfil.
     fun enregistrerProfil(
         nom: String,
         photo: String?,
@@ -229,6 +234,8 @@ class BiblioViewModel(
         )
     }
 
+    // Vérifie le nom et le rôle, puis ajoute un nouveau profil ou modifie un profil existant
+    // dans Room.
     private fun sauvegarderProfil(
         nom: String,
         photo: String?,
@@ -236,8 +243,11 @@ class BiblioViewModel(
         id: Int?
     ) {
 
-        if (nom.isBlank() || roles.isEmpty() ||
-            _uiState.value.operationProfil) {
+        if (nom.isBlank() ||
+            roles.size != 1 ||
+            roles.firstOrNull() !in listOf("Lecteur", "Critique littéraire") ||
+            _uiState.value.operationProfil
+        ) {
             return
         }
 
@@ -292,7 +302,7 @@ class BiblioViewModel(
         }
     }
 
-
+    // Supprime le profil actif de Room et remet son identifiant à null.
     fun supprimerProfil() {
 
         if (_uiState.value.operationProfil) return
@@ -335,6 +345,8 @@ class BiblioViewModel(
         }
     }
 
+    // Sélectionne un profil par son identifiant et vide la bibliothèque affichée avant de
+    // charger ses livres.
     fun selectionnerProfil(id: Int) {
 
         if (_uiState.value.operationProfil) return
@@ -356,6 +368,8 @@ class BiblioViewModel(
         }
     }
 
+    // Retire le profil actif et vide la bibliothèque affichée sans supprimer les données de
+    // Room.
     fun deconnecterProfil() {
 
         if (_uiState.value.operationProfil) return
@@ -372,7 +386,8 @@ class BiblioViewModel(
         }
     }
 
-
+    // Vérifie le profil et le statut, puis enregistre le livre sélectionné dans la bibliothèque
+    // du profil actif.
     fun ajouterLivre(statut: String) {
 
         val profilId = profilActifId.value ?: return
@@ -426,6 +441,8 @@ class BiblioViewModel(
         }
     }
 
+    // Retire un livre de la bibliothèque du profil actif en utilisant les identifiants du profil
+    // et du livre.
     fun retirerLivre(idLivre: String) {
 
         val profilId = profilActifId.value ?: return
@@ -441,6 +458,7 @@ class BiblioViewModel(
         }
     }
 
+    // Vérifie le nouveau statut et le modifie dans Room pour le livre du profil actif.
     fun modifierStatut(
         idLivre: String,
         statut: String
@@ -464,12 +482,73 @@ class BiblioViewModel(
         }
     }
 
+    // Permet au critique littéraire d’enregistrer, de modifier ou de supprimer sa critique (null
+    // pour la supprimer).
+    fun modifierCritique(
+        idLivre: String,
+        critique: String?
+    ) {
+        val profilId = profilActifId.value ?: return
+        val profil = _uiState.value.profil ?: return
+
+        if (profil.id != profilId ||
+            _uiState.value.operationProfil) return
+
+        val roles = profil.roles.split(",")
+            .map { it.trim() }
+
+        if ("Critique littéraire" !in roles) return
+
+        val critiqueFinale = critique
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+
+        viewModelScope.launch {
+            try {
+                depotLivresSauvegardes.updateCritique(
+                    profilId,
+                    idLivre,
+                    critiqueFinale
+                )
+
+                if (profilActifId.value == profilId) {
+                    _uiState.update {
+                        it.copy(
+                            messageBibliotheque =
+                                if (critiqueFinale == null) {
+                                    "Critique supprimée."
+                                } else {
+                                    "Critique enregistrée."
+                                }
+                        )
+                    }
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                if (profilActifId.value == profilId) {
+                    _uiState.update {
+                        it.copy(
+                            messageBibliotheque =
+                                "Impossible de modifier la critique."
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+
+    // Efface le message de la bibliothèque après son affichage.
     fun effacerMessageBibliotheque() {
         _uiState.update {
             it.copy(messageBibliotheque = null)
         }
     }
 
+    // Contient la Factory qui crée le ViewModel avec les dépôts fournis par ApplicationBiblio.
     companion object {
 
         val Factory = viewModelFactory {

@@ -21,6 +21,12 @@ interface DepotLivresSauvegardes {
         profilId: Int,
         idLivre: String
     )
+
+    suspend fun updateCritique(
+        profilId: Int,
+        idLivre: String,
+        critique: String?
+    )
 }
 
 class DepotLivresSauvegardesLocal(
@@ -49,4 +55,14 @@ class DepotLivresSauvegardesLocal(
         idLivre: String
     ) =
         livreDao.delete(profilId, idLivre)
+
+    override suspend fun updateCritique(
+        profilId: Int,
+        idLivre: String,
+        critique: String?
+    ) = livreDao.updateCritique(
+        profilId,
+        idLivre,
+        critique
+    )
 }

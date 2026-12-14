@@ -27,7 +27,9 @@ fun EcranBiblioUtilisateur(
     livres: List<LivreSauvegarde>,
     onRetirer: (String) -> Unit,
     onModifierStatut: (String, String) -> Unit,
-    onLivreChoisi: (LivreSauvegarde) -> Unit = {}
+    onLivreChoisi: (LivreSauvegarde) -> Unit = {},
+    peutCritiquer: Boolean = false,
+    onModifierCritique: (String, String?) -> Unit = { _, _ -> }
 ) {
 
     var filtre by rememberSaveable {
@@ -168,6 +170,8 @@ fun EcranBiblioUtilisateur(
                     key = { it.idLivre }
                 ) { livre ->
 
+
+
                     CarteLivreBibliotheque(
                         livre = livre,
 
@@ -181,8 +185,15 @@ fun EcranBiblioUtilisateur(
 
                         onLivreChoisi = {
                             onLivreChoisi(livre)
+                        },
+
+                        peutCritiquer = peutCritiquer,
+
+                        onModifierCritique = { critique ->
+                            onModifierCritique(livre.idLivre, critique)
                         }
                     )
+
                 }
             }
         }
@@ -230,7 +241,9 @@ private fun CarteLivreBibliotheque(
     livre: LivreSauvegarde,
     onRetirer: () -> Unit,
     onModifierStatut: (String) -> Unit,
-    onLivreChoisi: () -> Unit
+    onLivreChoisi: () -> Unit,
+    peutCritiquer: Boolean,
+    onModifierCritique: (String?) -> Unit
 ) {
 
     var menuOuvert by remember {
@@ -242,6 +255,107 @@ private fun CarteLivreBibliotheque(
         "En cours",
         "Terminé"
     )
+    var afficherCritique by rememberSaveable(
+        livre.profilId,
+        livre.idLivre
+    ) {
+        mutableStateOf(false)
+    }
+
+    var texteCritique by rememberSaveable(
+        livre.profilId,
+        livre.idLivre
+    ) {
+        mutableStateOf(livre.critique ?: "")
+    }
+
+
+    if (afficherCritique && peutCritiquer) {
+
+        AlertDialog(
+
+            onDismissRequest = {
+                afficherCritique = false
+            },
+
+            title = {
+                Text(
+                    if (livre.critique.isNullOrBlank()) {
+                        "Écrire une critique"
+                    } else {
+                        "Modifier ma critique"
+                    }
+                )
+            },
+
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+
+                    Text(
+                        text = livre.titre,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    OutlinedTextField(
+                        value = texteCritique,
+                        onValueChange = {
+                            texteCritique = it
+                        },
+                        label = {
+                            Text("Ma critique")
+                        },
+                        placeholder = {
+                            Text("Qu'avez-vous pensé de ce livre ?")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 4,
+                        maxLines = 8
+                    )
+
+                    if (!livre.critique.isNullOrBlank()) {
+
+                        TextButton(
+                            onClick = {
+                                onModifierCritique(null)
+                                afficherCritique = false
+                            }
+                        ) {
+                            Text(
+                                text = "Supprimer la critique",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            },
+
+            confirmButton = {
+                TextButton(
+                    enabled = texteCritique.isNotBlank(),
+                    onClick = {
+                        onModifierCritique(texteCritique)
+                        afficherCritique = false
+                    }
+                ) {
+                    Text("Enregistrer")
+                }
+            },
+
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        afficherCritique = false
+                    }
+                ) {
+                    Text("Annuler")
+                }
+            }
+        )
+    }
+
+
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -252,77 +366,124 @@ private fun CarteLivreBibliotheque(
     ) {
 
         Column(
-            modifier = Modifier.padding(12.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
         ) {
 
+            // Informations du livre
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onLivreChoisi() },
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
             ) {
 
-                Surface(
-                    modifier = Modifier.size(
-                        width = 65.dp,
-                        height = 95.dp
-                    ),
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.secondary
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onLivreChoisi() },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
 
-                    if (livre.couverture != null) {
+                    Surface(
+                        modifier = Modifier.size(
+                            width = 65.dp,
+                            height = 95.dp
+                        ),
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.secondary
+                    ) {
 
-                        AsyncImage(
-                            model = "https://covers.openlibrary.org/b/id/${livre.couverture}-M.jpg",
-                            contentDescription = livre.titre,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
+                        if (livre.couverture != null) {
 
-                    } else {
+                            AsyncImage(
+                                model = "https://covers.openlibrary.org/b/id/${livre.couverture}-M.jpg",
+                                contentDescription = livre.titre,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit
+                            )
 
-                        Box(
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(stringResource(R.string.photo), fontSize = 12.sp)
+                        } else {
+
+                            Box(
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    stringResource(R.string.photo),
+                                    fontSize = 12.sp
+                                )
+                            }
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
 
-                    Text(
-                        text = livre.titre,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    Text(
-                        text = livre.auteur,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    livre.annee?.let {
                         Text(
-                            text = "Publié en $it",
+                            text = livre.titre,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Text(
+                            text = livre.auteur,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+
+                        livre.annee?.let {
+                            Text(
+                                text = "Publié en $it",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = livre.statut,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = livre.statut,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                // Bouton de critique
+                if (peutCritiquer) {
+                    TextButton(
+                        onClick = {
+                            texteCritique = livre.critique ?: ""
+                            afficherCritique = true
+                        },
+                        contentPadding = PaddingValues(4.dp)
+                    ) {
+                        Text("Critique", fontSize = 12.sp)
+                    }
                 }
             }
 
+            // Affichage de la critique
+            if (peutCritiquer && !livre.critique.isNullOrBlank()) {
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Ma critique",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = livre.critique,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Statut et suppression du livre
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -363,6 +524,7 @@ private fun CarteLivreBibliotheque(
             }
         }
     }
+
 }
 
 @Preview(showBackground = true)

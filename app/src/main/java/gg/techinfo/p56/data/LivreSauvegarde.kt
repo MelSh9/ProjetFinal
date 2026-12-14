@@ -22,5 +22,6 @@ data class LivreSauvegarde(
     val auteur: String,
     val annee: Int?,
     val couverture: Int?,
-    val statut: String
+    val statut: String,
+    val critique: String? = null
 )
