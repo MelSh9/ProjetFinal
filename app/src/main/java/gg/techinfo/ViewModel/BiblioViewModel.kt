@@ -23,6 +23,10 @@ import kotlinx.coroutines.flow.combine
 import gg.techinfo.p56.data.LivreSauvegarde
 import gg.techinfo.p56.data.DepotLivresSauvegardes
 import kotlinx.coroutines.flow.collectLatest
+import com.google.gson.Gson
+import gg.techinfo.p56.data.ResultatRecherche
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class BiblioUiState(
     val livreSelectionne: Livre? = null,
@@ -45,7 +49,8 @@ data class BiblioUiState(
 class BiblioViewModel(
     private val depotProfils: DepotProfils,
     private val depotLivresSauvegardes: DepotLivresSauvegardes,
-    private val api: LivreApiService = RetrofitClient.api
+    private val api: LivreApiService = RetrofitClient.api,
+    private val lireJson: (() -> String)? = null
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BiblioUiState())
 
@@ -184,7 +189,26 @@ class BiblioViewModel(
 
             try {
 
-                val resultat = api.getLivres(recherche.trim())
+                val resultat = try {
+                    // Récupère les livres avec l'API.
+                    api.getLivres(recherche.trim())
+
+                } catch (e: CancellationException) {
+                    throw e
+
+                } catch (e: Exception) {
+
+                    // Utilise le JSON local si l'API ne fonctionne pas.
+                    if (!recherche.contains("hunger games", ignoreCase = true)) {
+                        throw e
+                    }
+
+                    withContext(Dispatchers.IO) {
+                        val json = lireJson?.invoke() ?: throw e
+
+                        Gson().fromJson(json, ResultatRecherche::class.java)
+                    }
+                }
 
                 _uiState.update {
                     it.copy(
@@ -562,7 +586,15 @@ class BiblioViewModel(
                         application.container.depotProfils,
 
                     depotLivresSauvegardes =
-                        application.container.depotLivresSauvegardes
+                        application.container.depotLivresSauvegardes,
+
+                    // Lit le fichier JSON dans le dossier assets.
+                    lireJson = {
+                        application.assets
+                            .open("livres.json")
+                            .bufferedReader()
+                            .use { it.readText() }
+                    }
                 )
             }
         }
